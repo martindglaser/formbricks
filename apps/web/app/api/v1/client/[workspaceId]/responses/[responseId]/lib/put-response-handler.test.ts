@@ -108,6 +108,7 @@ const getBaseSurvey = () =>
   ({
     id: surveyId,
     workspaceId,
+    status: "inProgress",
     blocks: [],
     questions: [],
   }) as const;
@@ -293,6 +294,26 @@ describe("putResponseHandler", () => {
       details: {
         resource_id: responseId,
         resource_type: "Response",
+      },
+    });
+    expect(mocks.updateResponseWithQuotaEvaluation).not.toHaveBeenCalled();
+    expect(mocks.sendToPipeline).not.toHaveBeenCalled();
+  });
+
+  test("rejects updates when the survey is no longer accepting submissions", async () => {
+    mocks.getSurvey.mockResolvedValue({
+      ...getBaseSurvey(),
+      status: "completed",
+    });
+
+    const result = await putResponseHandler(createHandlerParams());
+
+    expect(result.response.status).toBe(403);
+    await expect(result.response.json()).resolves.toEqual({
+      code: "forbidden",
+      message: "Survey is not accepting submissions",
+      details: {
+        surveyId,
       },
     });
     expect(mocks.updateResponseWithQuotaEvaluation).not.toHaveBeenCalled();

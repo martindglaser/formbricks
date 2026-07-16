@@ -268,6 +268,18 @@ export const putResponseHandler = async ({
     };
   }
 
+  // Mirror the guard applied when creating responses: once a survey is no longer
+  // accepting submissions, existing (partial) responses must not be updated or
+  // finished either, otherwise responses can be completed after closure and keep
+  // consuming quota / skewing analytics (see #8430).
+  if (survey.status !== "inProgress") {
+    return {
+      response: responses.forbiddenResponse("Survey is not accepting submissions", true, {
+        surveyId: survey.id,
+      }),
+    };
+  }
+
   const validationResult = validateUpdateRequest(existingResponse, survey, responseUpdateInput, workspaceId);
   if (validationResult) {
     return validationResult;
